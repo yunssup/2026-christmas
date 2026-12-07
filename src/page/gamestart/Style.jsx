@@ -665,3 +665,22 @@ export const TopRow = styled.div`
     margin-bottom: 1.4vh;
   }
 `;
+
+/* =========================
+   라운드 입력 타이머 (큰 화면)
+========================= */
+export const TimerWrap = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-basis: 100%;
+
+  & > div {
+    min-width: 220px;
+  }
+
+  @media (min-width: 1024px) and (min-height: 540px) {
+    flex-basis: auto;
+    gap: 0.6vh;
+  }
+`;

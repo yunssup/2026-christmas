@@ -12,8 +12,9 @@ import {
   sumAmounts,
   TOTAL_ROUNDS
 } from "../../data/game";
-import { useGame, updateGame } from "../../sync/gameStore";
+import { useGame, updateGame, useRoundTimer } from "../../sync/gameStore";
 import { TEAM_PINS } from "../../gameConfig";
+import RoundTimer from "../../components/RoundTimer";
 
 // ==========================
 // 팀 비밀번호 (선택)
@@ -94,6 +95,7 @@ const TeamPicker = () => {
 const TeamInput = ({ team }) => {
   const { ready, game, connected } = useGame();
   const [pinOk, setPinOk] = useState(() => hasValidPin(team));
+  const timer = useRoundTimer(game);
 
   const { round, showResult, gameEnd, balances, profits, inv } = game;
   const key = teamKey(team);
@@ -103,7 +105,9 @@ const TeamInput = ({ team }) => {
   const balance = balances[key];
   const total = sumAmounts(amounts);
   const remaining = balance - total;
-  const locked = showResult || submitted;
+  // 시간이 다 되면 제출 여부와 상관없이 입력 마감 (입력해 둔 금액 그대로 정산)
+  const timeUp = !showResult && timer.timeUp;
+  const locked = showResult || submitted || timeUp;
 
   const ranking = useMemo(
     () =>
@@ -166,6 +170,8 @@ const TeamInput = ({ team }) => {
         <S.Conn $ok={connected}>{connected ? "● 연결됨" : "● 연결 끊김"}</S.Conn>
       </S.TopBar>
 
+      {!showResult && <RoundTimer {...timer} />}
+
       <S.News>
         <span>📜 오늘의 소식</span>
         {newsByRound[round]}
@@ -192,6 +198,13 @@ const TeamInput = ({ team }) => {
             {formatNumber(profit ?? 0)}원
           </strong>
           <small>큰 화면을 보세요. 다음 라운드가 시작되면 자동으로 바뀌어요.</small>
+        </S.Notice>
+      ) : timeUp ? (
+        <S.Notice $tone="up">
+          ⏰ 시간 종료! 입력이 마감됐어요.
+          <small>
+            지금까지 입력한 금액 {formatNumber(total)}원이 그대로 투자돼요. 큰 화면을 보세요.
+          </small>
         </S.Notice>
       ) : submitted ? (
         <S.Notice $tone="ok">
@@ -222,6 +235,7 @@ const TeamInput = ({ team }) => {
           투자 합계 <strong>{formatNumber(total)}원</strong>
         </div>
         {!showResult &&
+          !timeUp &&
           (submitted ? (
             <S.SecondaryButton type="button" onClick={() => setSubmitted(false)}>
               ✏️ 다시 수정하기

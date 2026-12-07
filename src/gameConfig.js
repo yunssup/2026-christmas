@@ -24,3 +24,6 @@ export const GAME_ID = "christmas-2026";
 //    예) { 1: "1225", 2: "0716", 3: "3388", 4: "5821", 5: "9043", 6: "2614" }
 //    null 이면 비밀번호 없이 바로 들어가요.
 export const TEAM_PINS = null;
+
+// 4) 라운드 입력 시간 (초) — 이 시간이 지나면 팀 입력이 자동으로 마감돼요.
+export const ROUND_SECONDS = 300;

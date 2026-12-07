@@ -16,8 +16,17 @@ import {
   getEmotionRateLabel,
   getEmotionRateColor
 } from "../../data/rates";
-import { useGame, updateGame, resetGame, isFirebaseMode } from "../../sync/gameStore";
+import {
+  useGame,
+  updateGame,
+  resetGame,
+  isFirebaseMode,
+  useRoundTimer,
+  timerPaths
+} from "../../sync/gameStore";
 import QrModal from "../../components/QrModal";
+import RoundTimer from "../../components/RoundTimer";
+import { ROUND_SECONDS } from "../../gameConfig";
 
 // ==========================
 // 컴포넌트
@@ -26,6 +35,8 @@ import QrModal from "../../components/QrModal";
 const Gamestart = () => {
   const { ready, game, connected } = useGame();
   const [showQr, setShowQr] = useState(false);
+  const timer = useRoundTimer(game);
+  const timerMinutes = Math.round(ROUND_SECONDS / 60);
 
   const { round, showResult, gameEnd, balances, profits, inv } = game;
   const roundInv = inv[roundKey(round)] || {};
@@ -60,8 +71,10 @@ const Gamestart = () => {
   const handleResult = () => {
     if (showResult) return;
 
+    // 시간이 끝났으면 이미 마감됐으니 묻지 않고 바로 정산
     const notSubmitted = teams.filter((t) => !isSubmitted(t));
     if (
+      !timer.timeUp &&
       notSubmitted.length > 0 &&
       !window.confirm(
         `아직 제출하지 않은 팀: ${notSubmitted.map((t) => `${t}팀`).join(", ")}\n지금 입력된 금액으로 정산할까요?`
@@ -86,11 +99,23 @@ const Gamestart = () => {
       updateGame({ "state/gameEnd": true });
       return;
     }
+    // 다음 라운드가 시작되면 입력 타이머도 바로 시작
     updateGame({
       "state/round": round + 1,
       "state/showResult": false,
-      "state/profits": null
+      "state/profits": null,
+      ...timerPaths(round + 1)
     });
+  };
+
+  const startTimer = () => {
+    if (
+      timer.started &&
+      !window.confirm(`타이머를 ${timerMinutes}분으로 다시 시작할까요?\n마감됐던 팀도 다시 입력할 수 있게 돼요.`)
+    ) {
+      return;
+    }
+    updateGame(timerPaths(round));
   };
 
   const handleReset = () => {
@@ -171,6 +196,14 @@ const Gamestart = () => {
                   <S.SubmitSummary>
                     🎅 제출 완료 <strong>{submittedCount}</strong> / {teams.length}팀
                   </S.SubmitSummary>
+                )}
+                {!showResult && (
+                  <S.TimerWrap>
+                    <RoundTimer {...timer} size="large" />
+                    <S.SmallButton type="button" onClick={startTimer}>
+                      {timer.started ? `↺ ${timerMinutes}분 다시 시작` : `▶ ${timerMinutes}분 타이머 시작`}
+                    </S.SmallButton>
+                  </S.TimerWrap>
                 )}
               </S.RoundHeader>
 
