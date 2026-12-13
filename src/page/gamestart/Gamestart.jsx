@@ -41,6 +41,12 @@ const Gamestart = () => {
   const { round, showResult, gameEnd, balances, profits, inv } = game;
   const roundInv = inv[roundKey(round)] || {};
 
+  // 다른 팀이 베끼지 못하게, 입력이 마감되거나 수익률을 공개하기 전까지 금액을 가려요.
+  // (타이머 시작 전에도 휴대폰 입력이 가능해서 그때도 가려요)
+  const hideAmounts = !showResult && !timer.timeUp;
+  // 진행자가 직접 입력하려고 누른 칸만 예외로 보여 줘요.
+  const [focusedCell, setFocusedCell] = useState(null);
+
   const getAmounts = (team) => roundInv[teamKey(team)]?.amounts || {};
   const isSubmitted = (team) => Boolean(roundInv[teamKey(team)]?.submitted);
   const getTeamTotal = (team) => sumAmounts(getAmounts(team));
@@ -232,7 +238,9 @@ const Gamestart = () => {
                       </div>
                     ) : (
                       <div className="remain">
-                        가능 {formatNumber(getRemainingBalance(team))}원
+                        {hideAmounts
+                          ? "🔒 투자 금액 비공개"
+                          : `가능 ${formatNumber(getRemainingBalance(team))}원`}
                       </div>
                     )}
                   </S.TeamStatusCard>
@@ -266,21 +274,30 @@ const Gamestart = () => {
                       </S.TeamnameCard>
                     </S.TeamCell>
 
-                    {emotions.map((emotion) => (
-                      <S.InputCell key={emotion}>
-                        <input
-                          inputMode="numeric"
-                          aria-label={`${team}팀 ${emotion} 투자액`}
-                          disabled={showResult}
-                          value={formatNumber(getAmounts(team)[emotion] || "")}
-                          onChange={(e) =>
-                            handleChange(team, emotion, e.target.value)
-                          }
-                        />
-                      </S.InputCell>
-                    ))}
+                    {emotions.map((emotion) => {
+                      const cell = `${teamKey(team)}/${emotion}`;
+                      const masked = hideAmounts && focusedCell !== cell;
+                      return (
+                        <S.InputCell key={emotion} $masked={masked}>
+                          <input
+                            inputMode="numeric"
+                            aria-label={`${team}팀 ${emotion} 투자액${masked ? " (비공개)" : ""}`}
+                            disabled={showResult}
+                            placeholder={masked ? "🔒" : undefined}
+                            value={masked ? "" : formatNumber(getAmounts(team)[emotion] || "")}
+                            onFocus={() => setFocusedCell(cell)}
+                            onBlur={() => setFocusedCell(null)}
+                            onChange={(e) =>
+                              handleChange(team, emotion, e.target.value)
+                            }
+                          />
+                        </S.InputCell>
+                      );
+                    })}
 
-                    <S.TotalCell>{formatNumber(getTeamTotal(team))}</S.TotalCell>
+                    <S.TotalCell>
+                      {hideAmounts ? "🔒" : formatNumber(getTeamTotal(team))}
+                    </S.TotalCell>
                   </S.Row>
                 ))}
               </S.TableGrid>
