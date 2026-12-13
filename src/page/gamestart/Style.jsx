@@ -449,7 +449,7 @@ export const InputCell = styled.div`
     min-width: 0;
     height: 38px;
     padding: 4px 8px;
-    text-align: right;
+    text-align: ${({ $masked }) => ($masked ? "center" : "right")};
     border-radius: 8px;
     border: 1px solid var(--line);
     background: #fffdf8;
