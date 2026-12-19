@@ -67,11 +67,14 @@ const Gamestart = () => {
   const calcProfit = (team) => {
     const rates = emotionRatesByRound[round] || {};
     const amounts = getAmounts(team);
-    const returned = Object.entries(amounts).reduce(
-      (sum, [emotion, value]) => sum + Number(value || 0) * (rates[emotion] ?? 1),
+    // 1.15 같은 소수를 그대로 곱하면 컴퓨터 계산 오차로 1원이 모자랄 수 있어서
+    // 수익률을 정수 %(115)로 바꿔 계산해요.
+    const returnedX100 = Object.entries(amounts).reduce(
+      (sum, [emotion, value]) =>
+        sum + Number(value || 0) * Math.round((rates[emotion] ?? 1) * 100),
       0
     );
-    return Math.floor(returned - sumAmounts(amounts));
+    return Math.floor(returnedX100 / 100) - sumAmounts(amounts);
   };
 
   const handleResult = () => {
